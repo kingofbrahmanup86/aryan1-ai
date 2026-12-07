@@ -1,0 +1,113 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARYAN AI</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:#10131b;color:white;
+font-family:Arial,sans-serif;
+display:flex;flex-direction:column;height:100vh;
+}
+header{
+padding:18px;background:#191e29;
+border-bottom:1px solid #303746;
+font-size:22px;font-weight:bold;
+color:#68d9ce;
+}
+header small{display:block;font-size:12px;color:#aaa;margin-top:5px}
+#chat{
+flex:1;overflow-y:auto;padding:16px;
+display:flex;flex-direction:column;gap:14px;
+}
+.msg{
+padding:13px 16px;border-radius:15px;
+max-width:88%;line-height:1.5;white-space:pre-wrap;
+}
+.user{background:#176b65;align-self:flex-end}
+.bot{background:#222a38;align-self:flex-start}
+#bottom{padding:12px;background:#191e29;display:flex;gap:8px}
+input{
+flex:1;min-width:0;padding:14px;
+border-radius:25px;border:1px solid #465064;
+background:#10131b;color:white;font-size:15px;
+}
+button{
+border:0;border-radius:25px;
+background:#20a99c;color:white;
+padding:0 19px;font-weight:bold;font-size:15px;
+}
+button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<header>
+ARYAN AI 🤖
+<small>Your personal AI assistant</small>
+</header>
+
+<div id="chat">
+<div class="msg bot">Hello! 👋 Welcome to ARYAN AI. How can I help you today?</div>
+</div>
+
+<div id="bottom">
+<input id="message" placeholder="Ask anything..." autocomplete="off">
+<button id="send" onclick="sendMessage()">Send</button>
+</div>
+
+<script>
+const chat=document.getElementById("chat");
+const input=document.getElementById("message");
+const send=document.getElementById("send");
+
+function addMessage(text,type){
+const div=document.createElement("div");
+div.className="msg "+type;
+div.textContent=text;
+chat.appendChild(div);
+chat.scrollTop=chat.scrollHeight;
+}
+
+async function sendMessage(){
+const message=input.value.trim();
+if(!message)return;
+
+addMessage(message,"user");
+input.value="";
+send.disabled=true;
+
+const loading=document.createElement("div");
+loading.className="msg bot";
+loading.textContent="ARYAN AI is thinking...";
+chat.appendChild(loading);
+
+try{
+const response=await fetch("/api/chat",{
+method:"POST",
+headers:{"Content-Type":"application/json"},
+body:JSON.stringify({message:message,prompt:message})
+});
+
+const data=await response.json();
+
+if(!response.ok) throw new Error(data.error || "Server error");
+
+const answer=data.reply || data.response || data.message || data.content;
+loading.textContent=answer || "No reply received. Please check the server.";
+}catch(error){
+loading.textContent="Connection error: "+error.message;
+}
+send.disabled=false;
+input.focus();
+chat.scrollTop=chat.scrollHeight;
+}
+
+input.addEventListener("keydown",function(e){
+if(e.key==="Enter")sendMessage();
+});
+</script>
+</body>
+</html>
