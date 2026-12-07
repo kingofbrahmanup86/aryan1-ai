@@ -1,53 +1,207 @@
 
-const chat=document.getElementById("chat");
-const input=document.getElementById("message");
-const send=document.getElementById("send");
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101426">
+<title>ARYAN AI</title>
 
-function addMessage(text,type){
-const div=document.createElement("div");
-div.className="msg "+type;
-div.textContent=text;
-chat.appendChild(div);
-chat.scrollTop=chat.scrollHeight;
+<style>
+* {
+  box-sizing: border-box;
 }
 
-async function sendMessage(){
-const message=input.value.trim();
-if(!message)return;
-
-addMessage(message,"user");
-input.value="";
-send.disabled=true;
-
-const loading=document.createElement("div");
-loading.className="msg bot";
-loading.textContent="ARYAN AI is thinking...";
-chat.appendChild(loading);
-
-try{
-const response=await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({message:message,prompt:message})
-});
-
-const data=await response.json();
-
-if(!response.ok) throw new Error(data.error || "Server error");
-
-const answer=data.reply || data.response || data.message || data.content;
-loading.textContent=answer || "No reply received. Please check the server.";
-}catch(error){
-loading.textContent="Connection error: "+error.message;
-}
-send.disabled=false;
-input.focus();
-chat.scrollTop=chat.scrollHeight;
+body {
+  margin: 0;
+  background: #0b1020;
+  color: white;
+  font-family: Arial, sans-serif;
 }
 
-input.addEventListener("keydown",function(e){
-if(e.key==="Enter")sendMessage();
+header {
+  background: #151d35;
+  padding: 20px;
+  text-align: center;
+  border-bottom: 1px solid #303b59;
+}
+
+header h1 {
+  margin: 0;
+  color: #8293ff;
+  font-size: 27px;
+}
+
+header p {
+  color: #aab4d0;
+  margin-bottom: 0;
+}
+
+#chat {
+  max-width: 800px;
+  height: calc(100dvh - 160px);
+  margin: auto;
+  padding: 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.msg {
+  padding: 13px 16px;
+  border-radius: 15px;
+  max-width: 85%;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  background: #465de0;
+  align-self: flex-end;
+}
+
+.bot {
+  background: #1c2945;
+  align-self: flex-start;
+}
+
+form {
+  max-width: 800px;
+  margin: auto;
+  padding: 12px;
+  display: flex;
+  gap: 10px;
+  background: #151d35;
+  border-radius: 14px;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid #445170;
+  background: #0b1020;
+  color: white;
+  font-size: 16px;
+}
+
+button {
+  padding: 12px 20px;
+  background: #667aff;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>✦ ARYAN AI</h1>
+  <p>Your Personal AI Assistant</p>
+</header>
+
+<div id="chat">
+  <div class="msg bot">
+    Namaste! 🙏 Main ARYAN AI hoon.
+    Aaj main aapki kya madad kar sakta hoon?
+  </div>
+</div>
+
+<form id="chat-form">
+  <input
+    id="message"
+    type="text"
+    placeholder="Apna message likho..."
+    autocomplete="off"
+    required
+  >
+  <button id="send" type="submit">Send</button>
+</form>
+
+<script>
+const chat = document.getElementById("chat");
+const input = document.getElementById("message");
+const send = document.getElementById("send");
+const form = document.getElementById("chat-form");
+
+const history = [];
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "msg " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const message = input.value.trim();
+  if (!message || send.disabled) return;
+
+  history.push({
+    role: "user",
+    content: message
+  });
+
+  addMessage(message, "user");
+  input.value = "";
+  send.disabled = true;
+
+  const loading = addMessage(
+    "ARYAN AI soch raha hai...",
+    "bot"
+  );
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        messages: history
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Server error");
+    }
+
+    const reply = data.reply || "Koi jawab nahi mila.";
+
+    loading.textContent = reply;
+
+    history.push({
+      role: "assistant",
+      content: reply
+    });
+
+  } catch (error) {
+    loading.textContent = "Error: " + error.message;
+    history.pop();
+  }
+
+  send.disabled = false;
+  input.focus();
+  chat.scrollTop = chat.scrollHeight;
 });
 </script>
+
 </body>
 </html>
